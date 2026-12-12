@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.ruicc.musicdock'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ruicc.musicdock'
+        minSdk 24
+        targetSdk 35
+        versionCode 101
+        versionName '1.0.1-android'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+
+    sourceSets {
+        main {
+            python.srcDir 'src/main/python'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.11'
+        pip {
+            install 'fastapi>=0.115,<0.116'
+            install 'pydantic>=1.10,<2'
+            install 'uvicorn>=0.30,<1'
+            install 'httpx>=0.27,<1'
+            install 'mutagen>=1.47,<2'
+        }
+    }
+}
