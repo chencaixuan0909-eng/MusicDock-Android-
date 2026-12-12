@@ -35,7 +35,7 @@ public class LyricsOverlayService extends Service {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xE622252D);
         bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), 0x665FFFFFF);
+        bg.setStroke(dp(1), 0x66FFFFFF);
         label.setBackground(bg);
         int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         params = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
