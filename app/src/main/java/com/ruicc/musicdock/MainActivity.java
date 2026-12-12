@@ -13,6 +13,10 @@ import android.widget.ProgressBar;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.graphics.Color;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
 
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
@@ -97,9 +101,66 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new LyricsBridge(), "MusicDockNative");
         webView.setBackgroundColor(Color.rgb(18, 20, 25));
         setContentView(webView);
         webView.loadUrl("http://127.0.0.1:8765/");
+    }
+
+    private class LyricsBridge {
+        @JavascriptInterface
+        public boolean hasOverlayPermission() {
+            return Settings.canDrawOverlays(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void requestOverlayPermission() {
+            runOnUiThread(() -> {
+                if (!Settings.canDrawOverlays(MainActivity.this)) {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                    startActivity(intent);
+                } else {
+                    startOverlay();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void showLyrics(String text) {
+            runOnUiThread(() -> {
+                if (Settings.canDrawOverlays(MainActivity.this)) {
+                    Intent intent = new Intent(MainActivity.this, LyricsOverlayService.class);
+                    intent.setAction(LyricsOverlayService.ACTION_SHOW);
+                    intent.putExtra(LyricsOverlayService.EXTRA_TEXT, text);
+                    startService(intent);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void hideLyrics() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(MainActivity.this, LyricsOverlayService.class);
+                intent.setAction(LyricsOverlayService.ACTION_HIDE);
+                startService(intent);
+            });
+        }
+    }
+
+    private void startOverlay() {
+        Intent intent = new Intent(this, LyricsOverlayService.class);
+        intent.setAction(LyricsOverlayService.ACTION_SHOW);
+        intent.putExtra(LyricsOverlayService.EXTRA_TEXT, "正在等待歌词…");
+        startService(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null && Settings.canDrawOverlays(this)) {
+            webView.evaluateJavascript("if(window.onOverlayPermissionGranted)window.onOverlayPermissionGranted();", null);
+        }
     }
 
     @Override

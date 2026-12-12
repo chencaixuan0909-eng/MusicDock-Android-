@@ -1339,6 +1339,9 @@ function parseLrc(text) {
 
 function setLyricText(text) {
   $("#lyricsText").textContent = text;
+  if (window.MusicDockNative && window.MusicDockNative.showLyrics) {
+    try { window.MusicDockNative.showLyrics(String(text)); } catch (_) {}
+  }
 }
 
 function resetLyrics() {
@@ -1393,7 +1396,14 @@ function toggleLyrics() {
   const open = node.hidden;
   node.hidden = !open;
   $("#playerLyrics").classList.toggle("is-on", open);
-  if (!open) return;
+  if (!open) {
+    if (window.MusicDockNative && window.MusicDockNative.hideLyrics) window.MusicDockNative.hideLyrics();
+    return;
+  }
+  if (window.MusicDockNative && window.MusicDockNative.hasOverlayPermission && !window.MusicDockNative.hasOverlayPermission()) {
+    toast("需要悬浮窗权限", "请在系统设置中允许 MusicDock 显示在其他应用上层。", "info");
+    window.MusicDockNative.requestOverlayPermission();
+  }
   if (!state.lyrics.lines.length) loadLyrics();
   else syncLyrics($("#audio").currentTime || 0, true);
 }
@@ -1947,3 +1957,11 @@ function initPlaceholder() {
 }
 
 init();
+
+
+window.onOverlayPermissionGranted = function () {
+  if (!$("#lyricsFloat").hidden) {
+    const text = $("#lyricsText").textContent || "正在等待歌词…";
+    if (window.MusicDockNative && window.MusicDockNative.showLyrics) window.MusicDockNative.showLyrics(text);
+  }
+};
